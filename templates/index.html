@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Heart Disease Predictor</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
+  <style>
+    :root {
+      --red:  #e94560;
+      --dark: #1a1a2e;
+      --mid:  #16213e;
+      --blue: #0f3460;
+      --text: #ccd6f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background: linear-gradient(135deg, var(--dark) 0%, var(--mid) 50%, var(--blue) 100%);
+      min-height: 100vh;
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+
+    /* ── Header ──────────────────────────────────────────────────── */
+    .hero {
+      text-align: center;
+      padding: 3rem 1rem 2rem;
+    }
+    .hero h1 {
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800;
+      color: var(--red);
+      letter-spacing: 1px;
+    }
+    .hero p { color: #a8b2d8; font-size: 1.05rem; }
+    .badge-model {
+      background: rgba(233,69,96,.15);
+      border: 1px solid var(--red);
+      color: var(--red);
+      padding: .3rem .8rem;
+      border-radius: 20px;
+      font-size: .85rem;
+    }
+
+    /* ── Card ───────────────────────────────────────────────────── */
+    .card-form {
+      background: rgba(255,255,255,.05);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(233,69,96,.2);
+      border-radius: 16px;
+      padding: 2rem;
+      max-width: 820px;
+      margin: 0 auto 3rem;
+      box-shadow: 0 20px 60px rgba(0,0,0,.4);
+    }
+
+    .section-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--red);
+      letter-spacing: .5px;
+      border-bottom: 1px solid rgba(233,69,96,.3);
+      padding-bottom: .4rem;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Inputs ─────────────────────────────────────────────────── */
+    label { color: #a8b2d8; font-size: .88rem; margin-bottom: .25rem; }
+    .form-control, .form-select {
+      background: rgba(255,255,255,.07);
+      border: 1px solid rgba(255,255,255,.15);
+      color: #fff;
+      border-radius: 8px;
+    }
+    .form-control:focus, .form-select:focus {
+      background: rgba(255,255,255,.1);
+      border-color: var(--red);
+      color: #fff;
+      box-shadow: 0 0 0 3px rgba(233,69,96,.25);
+    }
+    .form-control::placeholder { color: #667; }
+    .form-select option { background: var(--dark); color: #fff; }
+    .input-group-text {
+      background: rgba(233,69,96,.15);
+      border: 1px solid rgba(255,255,255,.15);
+      color: #a8b2d8;
+      font-size: .8rem;
+    }
+
+    /* ── Button ─────────────────────────────────────────────────── */
+    .btn-predict {
+      background: linear-gradient(135deg, var(--red), #c0392b);
+      border: none;
+      border-radius: 10px;
+      padding: .9rem 2.5rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      width: 100%;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-predict:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(233,69,96,.45);
+      color: #fff;
+    }
+
+    /* ── Alert ──────────────────────────────────────────────────── */
+    .alert-error {
+      background: rgba(233,69,96,.15);
+      border: 1px solid var(--red);
+      border-radius: 10px;
+      color: #fbb;
+    }
+
+    /* ── Tooltip hint ───────────────────────────────────────────── */
+    .hint { font-size: .75rem; color: #667; margin-top: .2rem; }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    footer {
+      text-align: center;
+      padding: 1.5rem;
+      color: #445;
+      font-size: .82rem;
+    }
+    footer span { color: var(--red); }
+  </style>
+</head>
+<body>
+
+<!-- ── Hero ──────────────────────────────────────────────────────────────── -->
+<div class="hero">
+  <h1><i class="fa-solid fa-heart-pulse"></i> Heart Disease Predictor</h1>
+  <p>Enter clinical measurements to estimate heart disease risk</p>
+  <span class="badge-model"><i class="fa-solid fa-robot"></i> {{ model_name }}</span>
+</div>
+
+<!-- ── Main Form ─────────────────────────────────────────────────────────── -->
+<div class="container">
+  <div class="card-form">
+
+    {% if error %}
+    <div class="alert alert-error mb-4">
+      <i class="fa-solid fa-triangle-exclamation"></i> {{ error }}
+    </div>
+    {% endif %}
+
+    <form action="/predict" method="POST" novalidate>
+
+      <!-- Section 1: Demographics -->
+      <p class="section-title"><i class="fa-solid fa-user me-1"></i> Demographics</p>
+      <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+          <label>Age (years)</label>
+          <div class="input-group">
+            <input type="number" name="age" class="form-control" min="20" max="100"
+                   placeholder="e.g. 54" required />
+            <span class="input-group-text">yrs</span>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label>Sex</label>
+          <select name="sex" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="1">Male</option>
+            <option value="0">Female</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label>Chest Pain Type</label>
+          <select name="cp" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="0">0 — Typical Angina</option>
+            <option value="1">1 — Atypical Angina</option>
+            <option value="2">2 — Non-Anginal Pain</option>
+            <option value="3">3 — Asymptomatic</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Section 2: Vitals -->
+      <p class="section-title"><i class="fa-solid fa-stethoscope me-1"></i> Vitals & Lab Values</p>
+      <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+          <label>Resting Blood Pressure</label>
+          <div class="input-group">
+            <input type="number" name="trestbps" class="form-control" min="80" max="220"
+                   placeholder="e.g. 130" required />
+            <span class="input-group-text">mm Hg</span>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label>Serum Cholesterol</label>
+          <div class="input-group">
+            <input type="number" name="chol" class="form-control" min="100" max="600"
+                   placeholder="e.g. 240" required />
+            <span class="input-group-text">mg/dl</span>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <label>Fasting Blood Sugar &gt; 120 mg/dl</label>
+          <select name="fbs" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="1">Yes (&gt;120 mg/dl)</option>
+            <option value="0">No (≤120 mg/dl)</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label>Max Heart Rate Achieved</label>
+          <div class="input-group">
+            <input type="number" name="thalach" class="form-control" min="60" max="220"
+                   placeholder="e.g. 150" required />
+            <span class="input-group-text">bpm</span>
+          </div>
+        </div>
+
+        <div class="col-md-6">
+          <label>ST Depression (Oldpeak)</label>
+          <div class="input-group">
+            <input type="number" name="oldpeak" class="form-control" step="0.1" min="0" max="7"
+                   placeholder="e.g. 1.0" required />
+            <span class="input-group-text">mm</span>
+          </div>
+          <p class="hint">ST depression induced by exercise relative to rest</p>
+        </div>
+      </div>
+
+      <!-- Section 3: ECG & Other -->
+      <p class="section-title"><i class="fa-solid fa-heart me-1"></i> ECG & Cardiac Tests</p>
+      <div class="row g-3 mb-4">
+
+        <div class="col-md-4">
+          <label>Resting ECG Result</label>
+          <select name="restecg" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="0">0 — Normal</option>
+            <option value="1">1 — ST-T Abnormality</option>
+            <option value="2">2 — LV Hypertrophy</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label>Exercise-Induced Angina</label>
+          <select name="exang" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="1">Yes</option>
+            <option value="0">No</option>
+          </select>
+        </div>
+
+        <div class="col-md-4">
+          <label>ST Slope</label>
+          <select name="slope" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="0">0 — Upsloping</option>
+            <option value="1">1 — Flat</option>
+            <option value="2">2 — Downsloping</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label>Major Vessels (0–3) coloured by fluoroscopy</label>
+          <select name="ca" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="0">0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+
+        <div class="col-md-6">
+          <label>Thalassemia</label>
+          <select name="thal" class="form-select" required>
+            <option value="" disabled selected>Select…</option>
+            <option value="1">1 — Normal</option>
+            <option value="2">2 — Fixed Defect</option>
+            <option value="3">3 — Reversible Defect</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <div class="mt-3">
+        <button type="submit" class="btn btn-predict">
+          <i class="fa-solid fa-magnifying-glass-chart me-2"></i>Analyse Risk
+        </button>
+      </div>
+
+    </form>
+  </div><!-- /.card-form -->
+</div><!-- /.container -->
+
+<footer>
+  ⚠️ This tool is for <span>educational purposes only</span> and must not replace professional medical advice.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
